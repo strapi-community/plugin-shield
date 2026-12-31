@@ -2,7 +2,7 @@ import type { Context } from 'koa';
 
 import { callerOf } from '../core/caller';
 import type { GraphqlReader } from '../core/graphql';
-import { isUnder, pathOf, sitePathOf } from '../core/paths';
+import { findPath, isUnder, pathOf } from '../core/paths';
 import { succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -52,7 +52,7 @@ export const bursts = (
       if (ctx.method !== 'POST') return;
 
       const path = pathOf(ctx);
-      if (signUps.has(sitePathOf(ctx)) && succeeded(ctx, error)) countSignUps(ctx, 1);
+      if (findPath(ctx, (name) => signUps.has(name)) && succeeded(ctx, error)) countSignUps(ctx, 1);
 
       const isUpload = uploads.some((prefix) => isUnder(path, prefix)) && !managing.test(path);
       if (

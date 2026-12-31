@@ -40,13 +40,19 @@ const SITE_PATH = Symbol('shield.site-path');
 export const sitePathOf = (ctx: Context): string => {
   const state = ctx.state as Record<symbol, string | undefined>;
   if (state[SITE_PATH] === undefined) {
-    const address = `http://localhost${ctx.url ?? ctx.path}`;
+    const target = ctx.url ?? ctx.path;
+    // A request can also carry a whole address, which Strapi accepts too.
+    const address = target.startsWith('/') ? `http://localhost${target}` : target;
     state[SITE_PATH] = URL.canParse(address)
       ? normalizePath(new URL(address).pathname)
       : pathOf(ctx);
   }
   return state[SITE_PATH];
 };
+
+/** Whether either reading of the address is one of these, and which. */
+export const findPath = (ctx: Context, has: (path: string) => boolean): string | undefined =>
+  [pathOf(ctx), sitePathOf(ctx)].find(has);
 
 export const isUnder = (path: string, prefix: string): boolean =>
   prefix === '/' || path === prefix || path.startsWith(`${prefix}/`);

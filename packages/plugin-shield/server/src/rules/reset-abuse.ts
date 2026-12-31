@@ -4,7 +4,7 @@ import type { Context } from 'koa';
 
 import type { Browsers } from '../core/browser';
 import { neverRan, type GraphqlReader } from '../core/graphql';
-import { sitePathOf } from '../core/paths';
+import { findPath } from '../core/paths';
 import { Refusal, strapiError, succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -82,9 +82,9 @@ export const resetAbuse = (
     name: 'resetAbuse',
 
     async before(ctx) {
-      const path = sitePathOf(ctx);
-      const kind = ctx.method === 'POST' ? asks[path] : undefined;
-      if (kind) {
+      const path = ctx.method === 'POST' ? findPath(ctx, (name) => name in asks) : undefined;
+      if (path) {
+        const kind = asks[path];
         const body = (ctx.request as unknown as { body?: Record<string, unknown> }).body;
         if (typeof body?.email !== 'string') return;
         // Strapi gives the same answer for an address it does not know, and sends nothing.
@@ -125,8 +125,8 @@ export const resetAbuse = (
       if (slots && (!succeeded(ctx, error) || (areas.isGraphql(ctx) && neverRan(ctx)))) {
         for (const slot of slots) counters.hit(slot, TEN_MINUTES, -1);
       }
-      const path = sitePathOf(ctx);
-      if (ctx.method !== 'POST' || !uses.has(path) || succeeded(ctx, error)) return;
+      const path = findPath(ctx, (name) => uses.has(name));
+      if (ctx.method !== 'POST' || !path || succeeded(ctx, error)) return;
       if (counters.hit(`reset-token:${path}`, TEN_MINUTES) < rule.threshold) return;
       dispatcher.report({
         rule: 'resetAbuse',

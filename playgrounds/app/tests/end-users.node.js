@@ -118,6 +118,14 @@ it('a login that names two accounts counts for both', async () => {
   );
 });
 
+it('guessing a login code is reported like guessing a password', async () => {
+  await boot();
+  await signUp('ana');
+  for (let i = 0; i < 10; i += 1)
+    await post('/sign-in/email-otp', { email: 'ana@example.com', otp: `00000${i}` });
+  expect(events('siteLoginGuessing')).toHaveLength(1);
+});
+
 it('the token in the address of a reset link never gets into an alert', async () => {
   await boot();
   await from(

@@ -16,6 +16,7 @@ export const createSiteAuth = ({ rest: prefix }: Pick<Areas, 'rest'>) => {
       [`${auth}/local`, 'identifier'],
       [`${auth}/sign-in/email`, 'email'],
       [`${auth}/sign-in/username`, 'username'],
+      [`${auth}/sign-in/email-otp`, 'email'],
     ]),
     signUps: new Set(under('local/register', 'sign-up/email')),
     resetRequests: under(

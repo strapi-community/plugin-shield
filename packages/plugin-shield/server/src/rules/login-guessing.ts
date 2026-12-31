@@ -5,7 +5,7 @@ import type { Context } from 'koa';
 import type { Browsers } from '../core/browser';
 import { hasGraphqlErrors, type GraphqlReader } from '../core/graphql';
 import { notesOf } from '../core/notes';
-import { pathOf, sitePathOf } from '../core/paths';
+import { findPath, pathOf } from '../core/paths';
 import { succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -40,6 +40,16 @@ export const credential = (ctx: Context, name: 'email' | 'password') => {
 const textOf = (value: unknown) => (typeof value === 'string' && value !== '' ? value : undefined);
 const bodyOf = (ctx: Context) =>
   (ctx.request as unknown as { body?: Record<string, unknown> }).body;
+
+/**
+ * Who a login is about. A form can name more than one, and whoever reads it takes the first or
+ * the last.
+ */
+export const loginNames = (value: unknown): string[] => {
+  const names = [value].flat();
+  const ends = names.length > 10 ? [...names.slice(0, 5), ...names.slice(-5)] : names;
+  return [...new Set(ends.map(textOf))].filter((name) => name !== undefined);
+};
 
 /** The id of the admin account with this email, if there is one. */
 export const findAdminId = async (strapi: Runtime['strapi'], email: string | undefined) => {
@@ -265,12 +275,12 @@ export const loginGuessing = (
         }
       }
 
-      const siteField = ctx.method === 'POST' ? site.logins.get(sitePathOf(ctx)) : undefined;
+      const siteField =
+        ctx.method === 'POST'
+          ? site.logins.get(findPath(ctx, (path) => site.logins.has(path)) ?? '')
+          : undefined;
       if (siteField && !ok) {
-        // A form can name more than one. Which of them counts is up to whoever reads it.
-        const identifiers = [bodyOf(ctx)?.[siteField]].flat().slice(0, 10);
-        for (const identifier of new Set(identifiers.map(textOf)))
-          if (identifier) countFailure(ctx, 'site', identifier);
+        for (const name of loginNames(bodyOf(ctx)?.[siteField])) countFailure(ctx, 'site', name);
       }
 
       if (areas.isGraphql(ctx)) {
