@@ -1,0 +1,19 @@
+{
+  "name": "@strapi-plugin-shield/playground",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": { "develop": "strapi develop", "start": "strapi start", "build": "strapi build", "test": "jest --forceExit" },
+  "dependencies": {
+    "@strapi-community/plugin-shield": "workspace:*",
+    "@strapi/plugin-graphql": "5.68.0",
+    "@strapi/plugin-users-permissions": "5.68.0",
+    "@strapi/strapi": "5.68.0",
+    "better-sqlite3": "^12.0.0",
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.30.3",
+    "styled-components": "^6.0.0"
+  },
+  "devDependencies": { "jest": "^29.7.0", "qs": "^6.14.0", "supertest": "^7.2.2" },
+  "strapi": { "uuid": false }
+}
