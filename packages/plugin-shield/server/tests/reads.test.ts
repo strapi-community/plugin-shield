@@ -82,6 +82,20 @@ test('lists asked for at the same moment count for the limit, not as data that w
   expect(records.asked(request(), '1')).toBe(130);
 });
 
+test.each([
+  { limit: '1000' },
+  { start: '100', limit: '100' },
+  { pageSize: ['100', '100'] },
+  { page: ['1', '2'], pageSize: '10' },
+  { pageSize: 'all' },
+  { pageSize: '-1' },
+  { pagination: { limit: '1000' } },
+])('a list asked for in a way the panel never does counts as everything: %j', (query) => {
+  const records = createRecordCounter({ counters: createCounters({ now: Date.now }) });
+  const ctx = { path: '/content-manager/collection-types/x', query, state: {} } as never;
+  expect(records.asked(ctx, '1')).toBe(10_000);
+});
+
 test('a filter that is both deep and wide costs little time and memory', () => {
   const leaves = Object.fromEntries(
     Array.from({ length: 10_000 }, (_v, i) => [`f${i}`, { startsWith: `v${i}` }])

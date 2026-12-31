@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/types';
 
+import { unknownVariables } from './config/resolve';
 import { containment } from './containment';
 import { createBrowsers } from './core/browser';
 import { createGraphqlReader } from './core/graphql';
@@ -76,6 +77,8 @@ export const bootstrap = async ({ strapi }: { strapi: Core.Strapi }) => {
   strapi.log.info(
     `shield active (mode: ${config.mode}, lockdown: ${config.lockdown.enabled ? 'on' : 'off'})`
   );
+  for (const name of unknownVariables(process.env))
+    strapi.log.warn(`shield: ${name} is not a setting, and changes nothing`);
   const { log: _log, ...channels } = config.alerts;
   if (Object.keys(channels).length === 0) {
     strapi.log.warn('shield: no alert channel is set, so events only go to this log');

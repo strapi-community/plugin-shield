@@ -5,7 +5,7 @@ import type { Context } from 'koa';
 import type { Browsers } from '../core/browser';
 import { hasGraphqlErrors, type GraphqlReader } from '../core/graphql';
 import { notesOf } from '../core/notes';
-import { pathOf } from '../core/paths';
+import { pathOf, sitePathOf } from '../core/paths';
 import { succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -265,10 +265,12 @@ export const loginGuessing = (
         }
       }
 
-      const siteField = ctx.method === 'POST' ? site.logins.get(pathOf(ctx)) : undefined;
+      const siteField = ctx.method === 'POST' ? site.logins.get(sitePathOf(ctx)) : undefined;
       if (siteField && !ok) {
-        const identifier = textOf(bodyOf(ctx)?.[siteField]);
-        if (identifier) countFailure(ctx, 'site', identifier);
+        // A form can name more than one. Which of them counts is up to whoever reads it.
+        const identifiers = [bodyOf(ctx)?.[siteField]].flat().slice(0, 10);
+        for (const identifier of new Set(identifiers.map(textOf)))
+          if (identifier) countFailure(ctx, 'site', identifier);
       }
 
       if (areas.isGraphql(ctx)) {

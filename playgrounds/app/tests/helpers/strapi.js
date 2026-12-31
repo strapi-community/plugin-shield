@@ -86,15 +86,17 @@ const start = async ({
   logs = [];
   const root = process.cwd();
   app = createStrapi({ appDir: root, distDir: root });
+  // Kept apart: Strapi still logs from work in the background after `app` is gone.
+  const { log } = app;
   for (const level of ['error', 'warn', 'info', 'http', 'debug']) {
-    app.log[level] = (...args) => {
+    log[level] = (...args) => {
       logs.push({
         level,
         text: args
           .map((a) => (typeof a === 'string' ? a : (a?.message ?? JSON.stringify(a))))
           .join(' '),
       });
-      return app.log;
+      return log;
     };
   }
   await app.load();

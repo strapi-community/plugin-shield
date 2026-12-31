@@ -33,13 +33,12 @@ const times = async (count: number, run: () => Promise<unknown>) => {
 };
 
 test.each([
-  ['/api/auth/email-otp/send-verification-otp', { type: 'sign-in' }],
-  ['/api/auth/sign-in/magic-link', {}],
-  ['/api/auth/send-verification-email', {}],
-  ['/api/auth/send-email-confirmation', {}],
-])('a flood of login mails through %s is refused', async (path, extra) => {
+  '/api/auth/sign-in/magic-link',
+  '/api/auth/send-verification-email',
+  '/api/auth/send-email-confirmation',
+])('a flood of login mails through %s is refused', async (path) => {
   const { ask, report } = setup();
-  expect(await times(7, () => ask(path, extra))).toEqual([
+  expect(await times(7, () => ask(path))).toEqual([
     'sent',
     'sent',
     'sent',
@@ -53,11 +52,28 @@ test.each([
   );
 });
 
-test('a reset code asked for over and over gets the usual answer, and no mail', async () => {
+test.each([
+  '/api/auth/email-otp/send-verification-otp',
+  '/api/auth/email-otp/request-password-reset',
+  '/api/auth/forget-password/email-otp',
+])('codes from %s are only reported: a few wrong tries use one up', async (path) => {
+  const { ask, report } = setup();
+  const seen = await times(8, () => ask(path, { type: 'sign-in' }));
+  expect(new Set(seen)).toEqual(new Set(['sent']));
+  expect(report).toHaveBeenCalledWith(
+    expect.objectContaining({
+      outcome: 'none',
+      message: expect.not.stringContaining('At most one email'),
+    })
+  );
+});
+
+test('something extra in the body does not get around the refusal', async () => {
   const { ask } = setup();
-  const path = '/api/auth/email-otp/send-verification-otp';
-  const seen = await times(6, () => ask(path, { type: 'forget-password' }));
-  expect(seen.at(-1)).toBe('silent');
+  const seen = await times(7, () =>
+    ask('/api/auth/sign-in/magic-link', { type: 'forget-password' })
+  );
+  expect(seen.slice(-2)).toEqual([429, 429]);
 });
 
 test('in observe mode every mail goes out', async () => {

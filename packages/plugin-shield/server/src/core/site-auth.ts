@@ -31,6 +31,17 @@ export const createSiteAuth = ({ rest: prefix }: Pick<Areas, 'rest'>) => {
       'send-verification-email',
       'send-email-confirmation'
     ),
+    /**
+     * The mail above that holds a code to type in. A few wrong tries use a code up, so whoever
+     * limits new ones helps a stranger to keep the owner out.
+     */
+    codeRequests: new Set(
+      under(
+        'email-otp/send-verification-otp',
+        'email-otp/request-password-reset',
+        'forget-password/email-otp'
+      )
+    ),
     resets: under('reset-password', 'email-otp/reset-password'),
 
     /** What someone who has an account needs to log in and out. */

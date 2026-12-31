@@ -3,6 +3,7 @@
 // Runs in a project that has the End Users plugin, and is skipped in others. On Node's own test
 // runner, as jest cannot load that plugin: pnpm --filter playground-app run test:end-users
 
+const http = require('node:http');
 const { afterEach, test } = require('node:test');
 const { expect } = require('expect');
 
@@ -74,6 +75,47 @@ it('a flood of password resets sends a few mails, and answers the same', async (
   expect(mails).toHaveLength(5);
   expect(mails.every(({ to }) => to === 'ana@example.com')).toBe(true);
   expect(events('resetAbuse').length).toBeGreaterThan(0);
+});
+
+it('an address written in another way counts the same', async () => {
+  await boot();
+  await signUp('ana');
+  // As it is: a client library would tidy up these addresses before it sends them.
+  const raw = (path, body) =>
+    new Promise((resolve, reject) => {
+      const text = JSON.stringify(body);
+      const headers = { 'content-type': 'application/json', 'content-length': text.length };
+      const { port } = strapi.server.httpServer.address();
+      http
+        .request({ port, path, method: 'POST', headers }, (res) => {
+          res.resume().on('end', () => resolve(res.statusCode));
+        })
+        .on('error', reject)
+        .end(text);
+    });
+  await new Promise((resolve) => strapi.server.httpServer.listen(0, resolve));
+  for (const path of ['x/../sign-in/email', 'sign-in\\email', 'x/%2e%2e/sign-in/email'])
+    for (let i = 0; i < 4; i += 1)
+      await raw(`/api/auth/${path}`, { email: 'ana@example.com', password: `wrong${i}xx` });
+  expect(events('siteLoginGuessing')).not.toHaveLength(0);
+  await settle();
+  mails = [];
+  for (let i = 0; i < 9; i += 1)
+    await raw('/api/auth/x/../request-password-reset', { email: 'ana@example.com' });
+  await settle();
+  expect(mails).toHaveLength(5);
+});
+
+it('a login that names two accounts counts for both', async () => {
+  await boot();
+  await signUp('ana');
+  for (let i = 0; i < 10; i += 1)
+    await from(agent().post('/api/auth/sign-in/email'))
+      .type('form')
+      .send(`email=x@example.com&email=ana@example.com&password=wrong${i}xx`);
+  expect(events('siteLoginGuessing').map(({ account }) => account.email)).toContain(
+    'ana@example.com'
+  );
 });
 
 it('the token in the address of a reset link never gets into an alert', async () => {

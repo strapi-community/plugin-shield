@@ -1,4 +1,4 @@
-import { resolveConfig } from '../src/config/resolve';
+import { resolveConfig, unknownVariables } from '../src/config/resolve';
 
 test('the defaults', () => {
   const c = resolveConfig({}, {});
@@ -104,4 +104,18 @@ test('an error never repeats the value, which may be a secret', () => {
   expect(() => resolveConfig({ alerts: { slack: { url: 'hooks/T0/SECRET' } } }, {})).toThrow(
     expect.not.objectContaining({ message: expect.stringContaining('SECRET') })
   );
+});
+
+test('a misspelled variable is noticed', () => {
+  const known = {
+    SHIELD_MODE: 'observe',
+    SHIELD_LOCKDOWN_ADMINS: '',
+    SHIELD_WEBHOOK_SECRET: 's',
+    SHIELD_RULE_BULK_READ_ALERT: 'false',
+    SHIELD_RULE_BULK_READ_THRESHOLD: '1',
+    PATH: '/bin',
+  };
+  expect(unknownVariables(known)).toEqual([]);
+  const wrong = ['SHIELD_MOD', 'SHIELD_LOCKDOWN_ADMIN', 'SHIELD_RULE_BULKREAD_ALERT'];
+  expect(unknownVariables(Object.fromEntries(wrong.map((name) => [name, 'x'])))).toEqual(wrong);
 });

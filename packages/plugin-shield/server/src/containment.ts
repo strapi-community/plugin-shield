@@ -117,15 +117,16 @@ const contain = async ({ strapi, state, now }: Runtime, userId: string) => {
 const containLater = (
   runtime: Runtime,
   userId: string,
-  onDone: () => void,
+  onEnd: (isDone: boolean) => void,
   triesLeft = MAX_RETRIES
 ) => {
-  if (triesLeft === 0) return;
+  if (triesLeft === 0) return onEnd(false);
   setTimeout(() => {
     // Restored in the meantime: that was someone's decision.
-    if (!runtime.state.get(userId).containedAt) return;
-    contain(runtime, userId).then(onDone, () =>
-      containLater(runtime, userId, onDone, triesLeft - 1)
+    if (!runtime.state.get(userId).containedAt) return onEnd(true);
+    contain(runtime, userId).then(
+      () => onEnd(true),
+      () => containLater(runtime, userId, onEnd, triesLeft - 1)
     );
   }, RETRY_EVERY).unref?.();
 };
@@ -146,6 +147,8 @@ export const containment = (
   const users = `${areas.admin}/users/`;
   /** Accounts that could not be cut off completely. Their next step tries again. */
   const failedAccounts = new Set<string>();
+  /** Those that are being tried again in the background. Once each is enough. */
+  const retrying = new Set<string>();
 
   /** An old login must never work again, whatever happened to its session. */
   const isOutdated = ({ id, issuedAt }: { id: string; issuedAt: number }) => {
@@ -162,7 +165,13 @@ export const containment = (
       } catch (error) {
         isDone = false;
         failedAccounts.add(admin.id);
-        containLater(runtime, admin.id, () => failedAccounts.delete(admin.id));
+        if (!retrying.has(admin.id)) {
+          retrying.add(admin.id);
+          containLater(runtime, admin.id, (hasEnded) => {
+            retrying.delete(admin.id);
+            if (hasEnded) failedAccounts.delete(admin.id);
+          });
+        }
         strapi.log.error(
           `shield: could not fully cut off admin ${admin.id} (${(error as Error).message})`
         );
@@ -222,6 +231,8 @@ export const containment = (
       const path = pathOf(ctx);
       if (ctx.method !== 'PUT' || !path.startsWith(users) || !succeeded(ctx, error)) return;
       const userId = path.slice(users.length);
+      // Another server may have cut the account off a moment ago.
+      await state.sync();
       if (!state.get(userId).containedAt) return;
       const user = await strapi.db
         .query('admin::user')

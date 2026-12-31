@@ -160,6 +160,19 @@ test('copying data page by page is stopped too, in whatever order', async () => 
   expect([401, 403]).toContain(statuses[3]);
 });
 
+test('copying everything in one request is stopped before anything is sent', async () => {
+  await boot();
+  for (let i = 0; i < 30; i += 1)
+    await strapi.documents('api::article.article').create({ data: { title: `t${i}` } });
+  await guess(10);
+  advance(11 * MINUTE);
+  const intruder = await signIn(agent());
+  const list = '/content-manager/collection-types/api::article.article';
+  const res = await intruder.call('get', `${list}?limit=1000`);
+  expect([res.status, res.body.results]).toEqual([403, undefined]);
+  expect(takeovers().at(-1)).toMatchObject({ outcome: 'contained' });
+});
+
 test('when cutting off fails, the step is refused and the next one tries again', async () => {
   await boot();
   await guess(10);

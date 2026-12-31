@@ -117,6 +117,16 @@ const isShortRelation = (ctx: Context) => {
   return pathOf(ctx).startsWith(RELATIONS) && page === '1' && /^([1-9]|10)$/.test(String(pageSize));
 };
 
+const EVERYTHING = 10_000;
+/** How many records a list was asked for. Strapi knows more ways to ask than the panel uses. */
+const expectedRecords = (query: Context['query']) => {
+  const { page = '1', pageSize = '10' } = query;
+  const isUsual =
+    [page, pageSize].every((value) => typeof value === 'string' && /^[1-9]\d*$/.test(value)) &&
+    !['limit', 'start', 'pagination'].some((name) => name in query);
+  return isUsual ? Math.min(Number(pageSize), EVERYTHING) : EVERYTHING;
+};
+
 /**
  * Whether the admin panel gets entries or people from here. Not its settings and permissions,
  * which come from nearby addresses and are long lists too: it loads those every time it opens.
@@ -146,9 +156,7 @@ export const createRecordCounter = ({ counters }: Pick<Runtime, 'counters'>) => 
     asked(ctx: Context, adminId: string): number {
       const state = ctx.state as Reserved;
       if (state[RESERVED] === undefined) {
-        const size = Number(ctx.query.pageSize ?? 10);
-        const expected = Number.isFinite(size) && size > 0 ? Math.min(size, 10_000) : 100;
-        state[RESERVED] = isShortRelation(ctx) ? 1 : expected;
+        state[RESERVED] = isShortRelation(ctx) ? 1 : expectedRecords(ctx.query);
         counters.hit(askedKey(adminId), TEN_MINUTES, state[RESERVED]);
       }
       const open = Math.max(0, counters.get(askedKey(adminId), TEN_MINUTES));

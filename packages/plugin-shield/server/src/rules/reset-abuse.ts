@@ -4,7 +4,7 @@ import type { Context } from 'koa';
 
 import type { Browsers } from '../core/browser';
 import { neverRan, type GraphqlReader } from '../core/graphql';
-import { pathOf } from '../core/paths';
+import { sitePathOf } from '../core/paths';
 import { Refusal, strapiError, succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -46,7 +46,12 @@ export const resetAbuse = (
   const slotOf = (kind: 'admin' | 'site', email: string) => `reset-sent:${kind}:${email}`;
 
   /** Counts a request. True when no mail should go out for it. */
-  const countRequest = async (ctx: Context, kind: 'admin' | 'site', email: string, times = 1) => {
+  const countRequest = async (
+    ctx: Context,
+    kind: 'admin' | 'site',
+    email: string,
+    { times = 1, stops = blocks } = {}
+  ) => {
     const userId = kind === 'admin' ? await findAdminId(strapi, email) : undefined;
     if (userId !== undefined && browsers.isKnown(ctx, userId)) return false;
     if (counters.hit(`reset:${kind}:${email}`, HOUR, times) <= rule.threshold) return false;
@@ -55,15 +60,15 @@ export const resetAbuse = (
     dispatcher.report({
       rule: 'resetAbuse',
       level: 'warning',
-      outcome: blocks ? 'blocked' : 'none',
+      outcome: stops ? 'blocked' : 'none',
       account: { kind, id: userId, email },
       ...describe(ctx),
-      message: `Password resets or login emails for this account are being requested over and over.${blocks ? ' At most one email goes out every 10 minutes.' : ''}`,
+      message: `Password resets or login emails for this account are being requested over and over.${stops ? ' At most one email goes out every 10 minutes.' : ''}`,
       nextStep: 'Nothing to do if the account is safe. Its owner can use the newest email.',
     });
     // The owner may be on a new device, so a stranger must not be able to cut them off: one
     // mail still goes out every 10 minutes, to the owner's address whoever asked for it.
-    return blocks && (times > 1 || counters.get(slotOf(kind, email), TEN_MINUTES) > 0);
+    return stops && (times > 1 || counters.get(slotOf(kind, email), TEN_MINUTES) > 0);
   };
 
   /** Takes the place of the mail that is about to go out. Given back when none does. */
@@ -77,17 +82,17 @@ export const resetAbuse = (
     name: 'resetAbuse',
 
     async before(ctx) {
-      const kind = ctx.method === 'POST' ? asks[pathOf(ctx)] : undefined;
+      const path = sitePathOf(ctx);
+      const kind = ctx.method === 'POST' ? asks[path] : undefined;
       if (kind) {
         const body = (ctx.request as unknown as { body?: Record<string, unknown> }).body;
         if (typeof body?.email !== 'string') return;
         // Strapi gives the same answer for an address it does not know, and sends nothing.
         const email = body.email.toLowerCase();
-        if (await countRequest(ctx, kind, email)) {
+        const stops = blocks && !site.codeRequests.has(path);
+        if (await countRequest(ctx, kind, email, { stops })) {
           // Login mail also goes to addresses without an account, so there it has to be refused.
-          const isLoginMail =
-            site.mailRequests.includes(pathOf(ctx)) && body.type !== 'forget-password';
-          if (isLoginMail)
+          if (site.mailRequests.includes(path))
             throw strapiError('RateLimitError', 'Too many requests, please try again later.');
           body.email = `${randomBytes(12).toString('hex')}@example.invalid`;
         } else take(ctx, kind, [email]);
@@ -105,7 +110,7 @@ export const resetAbuse = (
       }
       let isStopped = false;
       for (const [email, times] of emails) {
-        isStopped = (await countRequest(ctx, 'site', email, times)) || isStopped;
+        isStopped = (await countRequest(ctx, 'site', email, { times })) || isStopped;
       }
       // The address can sit anywhere in the document, so it is refused as a whole, with the
       // error of Strapi's own limit.
@@ -115,13 +120,14 @@ export const resetAbuse = (
     },
 
     after(ctx, error) {
+      const slots = (ctx.state as Record<symbol, string[] | undefined>)[SLOTS];
       // GraphQL answers a failure with status 200.
-      if (!succeeded(ctx, error) || (areas.isGraphql(ctx) && neverRan(ctx))) {
-        const slots = (ctx.state as Record<symbol, string[] | undefined>)[SLOTS] ?? [];
+      if (slots && (!succeeded(ctx, error) || (areas.isGraphql(ctx) && neverRan(ctx)))) {
         for (const slot of slots) counters.hit(slot, TEN_MINUTES, -1);
       }
-      if (ctx.method !== 'POST' || !uses.has(pathOf(ctx)) || succeeded(ctx, error)) return;
-      if (counters.hit(`reset-token:${pathOf(ctx)}`, TEN_MINUTES) < rule.threshold) return;
+      const path = sitePathOf(ctx);
+      if (ctx.method !== 'POST' || !uses.has(path) || succeeded(ctx, error)) return;
+      if (counters.hit(`reset-token:${path}`, TEN_MINUTES) < rule.threshold) return;
       dispatcher.report({
         rule: 'resetAbuse',
         level: 'warning',

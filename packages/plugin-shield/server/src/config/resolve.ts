@@ -206,3 +206,17 @@ export const resolveConfig = (fileConfig: unknown, env: Env): ShieldConfig => {
     rules: resolveRules(file.rules, env),
   };
 };
+
+const VARIABLES = new Set([
+  ...['MODE', 'LOCKDOWN', 'LOCKDOWN_ADMINS', 'RELEASE', 'EMAIL_TO', 'WEBHOOK_SECRET'],
+  ...['SLACK_URL', 'DISCORD_URL', 'TEAMS_URL', 'WEBHOOK_URL'],
+  ...RULE_NAMES.flatMap((name) =>
+    ['ACTION', 'ALERT', 'THRESHOLD'].map((setting) => `RULE_${constantCase(name)}_${setting}`)
+  ),
+]);
+
+/** Variables that look like a setting and are none. A typo here would otherwise go unnoticed. */
+export const unknownVariables = (env: Env): string[] =>
+  Object.keys(env).filter(
+    (name) => name.startsWith('SHIELD_') && !VARIABLES.has(name.slice('SHIELD_'.length))
+  );

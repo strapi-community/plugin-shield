@@ -2,7 +2,7 @@ import type { Context } from 'koa';
 
 import { callerOf } from '../core/caller';
 import type { GraphqlReader } from '../core/graphql';
-import { isUnder, pathOf } from '../core/paths';
+import { isUnder, pathOf, sitePathOf } from '../core/paths';
 import { succeeded, type Rule } from '../core/pipeline';
 import { describe, type Areas } from '../core/request';
 import { createSiteAuth } from '../core/site-auth';
@@ -20,7 +20,8 @@ export const bursts = (
   const { signUps } = createSiteAuth(areas);
   const uploads = [`${rest}/upload`, '/upload'];
   /** Managing files is not uploading them. */
-  const managing = /^\/upload\/(actions|folders|folder-structure|configuration|settings)(\/|$)/;
+  const managing =
+    /^\/upload\/(actions(?!\/upload-from-urls)|folders|folder-structure|configuration|settings)(\/|$)/;
 
   const countSignUps = (ctx: Context, count: number) => {
     if (count === 0 || counters.hit('sign-ups:all', TEN_MINUTES, count) < signupBurst.threshold)
@@ -51,7 +52,7 @@ export const bursts = (
       if (ctx.method !== 'POST') return;
 
       const path = pathOf(ctx);
-      if (signUps.has(path) && succeeded(ctx, error)) countSignUps(ctx, 1);
+      if (signUps.has(sitePathOf(ctx)) && succeeded(ctx, error)) countSignUps(ctx, 1);
 
       const isUpload = uploads.some((prefix) => isUnder(path, prefix)) && !managing.test(path);
       if (
