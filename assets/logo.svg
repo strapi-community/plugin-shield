@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Shield">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1c7a"/>
+      <stop offset="1" stop-color="#120b3d"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <!-- Two halves, so that the shield has an edge down the middle, like a real one. -->
+  <path fill="#ffffff" d="M256 84c-42 30-90 45-140 47v122c0 84 54 146 140 179Z"/>
+  <path fill="#cfc7ff" d="M256 84c42 30 90 45 140 47v122c0 84-54 146-140 179Z"/>
+  <!-- The visor, and what looks out of it. -->
+  <path fill="#160e49" d="M146 196l110 34 110-34v40c0 10-6 18-15 22l-95 38-95-38c-9-4-15-12-15-22Z"/>
+  <circle cx="300" cy="244" r="19" fill="#ffb224"/>
+</svg>

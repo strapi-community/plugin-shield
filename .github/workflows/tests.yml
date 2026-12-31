@@ -1,0 +1,116 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test:ts
+      # The list of words is a repository secret. Pull requests from forks do not get it.
+      - run: node scripts/check-public-text.mjs
+        env:
+          PRIVATE_WORDS: ${{ secrets.PRIVATE_WORDS }}
+      - run: pnpm build
+      - run: pnpm --filter @strapi-community/plugin-shield run verify
+
+  current:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:unit
+      - run: pnpm test:app
+
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first release, and those just before and after admin sessions were added.
+        strapi: [5.0.0, 5.23.0, 5.24.0]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: scripts/test-version.sh ${{ matrix.strapi }} --testPathIgnorePatterns replay
+
+  databases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { client: postgres, port: 5432, user: postgres }
+          - { client: mysql, port: 3306, user: root }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: playground }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ROOT_PASSWORD: playground }
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping" --health-interval 5s --health-retries 20
+    env:
+      DATABASE_CLIENT: ${{ matrix.client }}
+      DATABASE_PORT: ${{ matrix.port }}
+      DATABASE_ROOT_USERNAME: ${{ matrix.user }}
+      DATABASE_ROOT_PASSWORD: playground
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: scripts/test-version.sh 5.68.0 --testPathIgnorePatterns replay
+
+  # The one check branch protection asks for, so that the list above can change freely.
+  tests-passed:
+    if: always()
+    needs: [lint, current, versions, databases]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULTS" = "success success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

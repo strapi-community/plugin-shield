@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest something Shield does not do.
+labels: ['issue: feature request', 'source: plugin']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem before the solution. If your idea shows how to get past Shield today,
+        please [report it privately](https://github.com/strapi-community/plugin-shield/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: false-alarms
+    attributes:
+      label: Which normal traffic could look the same?
+      description: This often decides whether a rule can block, can only report, or cannot exist.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What do you have in mind?
+      description: Optional. A setting, an alert, or how you solve it now.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you open a pull request for this?
+      options: ['Yes', 'Yes, with some guidance', 'No']
+    validations:
+      required: true

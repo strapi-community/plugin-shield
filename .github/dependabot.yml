@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    labels: ['source: dependencies']
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      strapi:
+        patterns: ['@strapi/*']
+      tooling:
+        patterns: ['*']
+        exclude-patterns: ['@strapi/*']
+    ignore:
+      # The versions Strapi and its GraphQL plugin use. Tests must run against the same ones.
+      - dependency-name: graphql
+        update-types: ['version-update:semver-major']
+      - dependency-name: koa
+        update-types: ['version-update:semver-major']
+      - dependency-name: koa-bodyparser
+      - dependency-name: react
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-router-dom
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    labels: ['source: dependencies']
+    commit-message: { prefix: ci }
+    groups:
+      github-actions:
+        patterns: ['*']

@@ -1,0 +1,127 @@
+# Publishes to npm. Never on a merge: a person publishes a GitHub release, or starts this by hand,
+# and a maintainer then approves the `npm` environment.
+#
+# npm trusts this repository, this file name and the `npm` environment, so there is no token to
+# steal. It does not look at the branch. That is why the environment only accepts `main` and
+# release tags, and why the job that runs the project's code cannot publish.
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Prerelease to publish as `next`, such as 0.2.0-beta.0'
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Reads history only and runs nothing from the project, so nothing in there can fool it.
+  on-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only publish what was merged to main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main \
+            || { echo "::error::This commit is not on main"; exit 1; }
+
+  build:
+    needs: on-main
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Decide on the version
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.version }}
+          RELEASE: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          cd packages/plugin-shield
+          if [ "$EVENT" = "release" ]; then
+            version="${RELEASE#v}"
+            test "$version" = "$(node -p 'require("./package.json").version')" \
+              || { echo "::error::The tag and package.json name different versions"; exit 1; }
+          else
+            version="$INPUT"
+            printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$' \
+              || { echo "::error::Only a prerelease can be started by hand, such as 0.2.0-beta.0"; exit 1; }
+            npm pkg set "version=$version"
+          fi
+          case "$version" in *-*) tag=next ;; *) tag=latest ;; esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:unit
+      - run: pnpm test:app
+      - run: pnpm --filter @strapi-community/plugin-shield run verify
+      - run: pnpm pack --pack-destination "$GITHUB_WORKSPACE/artifacts"
+        working-directory: packages/plugin-shield
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: package
+          path: artifacts/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: [on-main, build]
+    # A manual run uses this file as it is on the branch it was started from.
+    if: ${{ github.event_name == 'release' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: package
+          path: artifacts
+      - name: Check what is about to be published
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          set -- artifacts/*.tgz
+          test "$#" -eq 1
+          read -r name version < <(tar -xzOf "$1" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name} ${p.version}`')
+          echo "$name $version as $TAG"
+          test "$name" = "@strapi-community/plugin-shield"
+          case "$TAG" in
+            latest) printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ;;
+            next) printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$' ;;
+            *) exit 1 ;;
+          esac
+      # No token: npm trusts the workflow itself, and adds the proof of where it was built.
+      - run: npm publish ./artifacts/*.tgz --access public --tag "$TAG"
+        env:
+          TAG: ${{ needs.build.outputs.tag }}

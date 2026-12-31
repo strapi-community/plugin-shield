@@ -1,0 +1,95 @@
+name: Bug report
+description: Shield does something wrong, and you can show it.
+labels: ['issue: bug', 'status: pending reproduction', 'source: plugin']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Did you find a way around a rule, or a way to lock out a real admin?** That is a security
+        problem. Please [report it privately](https://github.com/strapi-community/plugin-shield/security/advisories/new) instead.
+
+        Issues are public. Remove email addresses, tokens, webhook addresses and the name of your
+        site from everything you paste.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before filing
+      options:
+        - label: This is not a security problem.
+          required: true
+        - label: I removed personal data and secrets from what I paste below.
+          required: true
+        - label: I searched the [existing issues](https://github.com/strapi-community/plugin-shield/issues?q=is%3Aissue).
+          required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - Something normal was refused
+        - An alert that should not have been sent
+        - An alert that did not arrive
+        - An admin was cut off or cannot get in
+        - Strapi does not start, or got slower
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The `rule` in the log line that starts with `shield event`, if there is one.
+      placeholder: patternedReads
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Of the plugin, Strapi and Node.
+      placeholder: plugin 0.1.0, Strapi 5.68.0, Node 22.18.0
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options: [SQLite, PostgreSQL, MySQL, MariaDB]
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Where does it run?
+      options:
+        - One server
+        - Several servers
+        - Strapi Cloud
+        - On my own computer
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your `shield` settings
+      description: From `config/plugins`, and the names of the `SHIELD_` variables you set. No secrets.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: From a clean start, with the method and path of the requests.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: Those that contain `shield`. They can hold email and IP addresses, so remove these first.
+      render: shell

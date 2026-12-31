@@ -12,6 +12,8 @@ module.exports = ({ env }) => {
           database: env('DATABASE_NAME', 'shield'),
           user: env('DATABASE_USERNAME', 'shield'),
           password: env('DATABASE_PASSWORD', 'shield'),
+          // Test servers on this machine have no TLS.
+          ...(client === 'mysql' ? { allowPublicKeyRetrieval: true } : {}),
         },
       },
     };
@@ -20,7 +22,7 @@ module.exports = ({ env }) => {
     connection: {
       client,
       connection: {
-        filename: path.join(__dirname, '..', env('DATABASE_FILENAME', `.tmp/tests-${env('JEST_WORKER_ID', '1')}.db`)),
+        filename: env('DATABASE_FILENAME', path.join(__dirname, '..', '.tmp', 'data.db')),
       },
       useNullAsDefault: true,
     },

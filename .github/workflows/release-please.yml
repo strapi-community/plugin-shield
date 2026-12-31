@@ -1,0 +1,28 @@
+# Keeps a "chore: release x.y.z" pull request up to date, and makes a DRAFT release when it is
+# merged. It never publishes to npm, see publish.yml. The draft is on purpose: a release made by
+# this workflow's own token would not start publish.yml, one published by a person does.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

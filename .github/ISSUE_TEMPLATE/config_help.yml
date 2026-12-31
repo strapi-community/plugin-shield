@@ -1,0 +1,24 @@
+name: Help with settings
+description: You are not sure how to set Shield up for your project. Not a bug.
+labels: ['issue: question', 'source: plugin']
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out email addresses, tokens and webhook addresses.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your `shield` settings so far
+      render: js
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of the plugin, Strapi and Node
+    validations:
+      required: true

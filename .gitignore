@@ -130,6 +130,6 @@ e2e/playwright-report/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
 
-.superpowers/
 .tmp/
 dist/
+packages/*/README.md
