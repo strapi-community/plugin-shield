@@ -50,16 +50,28 @@ pnpm install
 
 Titles follow [Conventional Commits](https://www.conventionalcommits.org): `feat: …`, `fix: …`, `docs: …`, `test: …`, `refactor: …`, `ci: …` or `chore: …`. A check runs on every commit and pull request.
 
-Pull requests are squashed. The title becomes the commit on `main`, and `feat` and `fix` become lines in the changelog, so write them for the people who use the plugin.
+Pull requests are squashed. The title becomes the commit on `main`, and `feat` and `fix` become lines in the changelog, so write them for the people who use the plugin. Start the text after the type with a small letter.
 
 ## Releases
 
-For maintainers. Nothing is ever published by a merge.
+For maintainers. A merge never publishes anything, and every publish waits for a maintainer to approve the `npm` environment.
 
-1. A pull request named `chore: release x.y.z` collects what was merged. Merging it creates a **draft** release.
-2. Publish the draft on GitHub.
-3. The `publish` workflow starts and waits for a maintainer to approve the `npm` environment.
+|            | Version                       | npm tag                    | How                                                    |
+| ---------- | ----------------------------- | -------------------------- | ------------------------------------------------------ |
+| Release    | `1.2.0`                       | `latest`                   | Publish the draft release on GitHub                    |
+| Prerelease | `1.2.0-beta.0`                | `beta`, or `alpha` or `rc` | Run the `publish` workflow, channel `prerelease`       |
+| Experiment | `0.0.0-experimental.<commit>` | `experimental`             | Put the label `publish-experimental` on a pull request |
 
-For a prerelease, run the `publish` workflow by hand from `main`, with a version such as `0.2.0-beta.0`. It is published under the `next` tag.
+The npm tag follows from the version, and nothing but a release can become `latest`.
+
+**A release**
+
+1. A pull request named `chore: release x.y.z` collects what was merged. Its checks start once a maintainer approves them. Merging it creates a **draft** release.
+2. Publish the draft. The next release pull request only appears after that.
+3. Approve the `npm` environment.
+
+**A prerelease** is built from the branch or commit you name in `ref`. Its version is not committed anywhere.
+
+**An experiment** is for trying a change in a real project before it is merged. The label is taken off again at once, and a comment on the pull request says how to install the build. For another build, put it on again. It only works for branches in this repository, not for forks. Install it by its exact version: the tag moves with every build.
 
 By taking part, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).

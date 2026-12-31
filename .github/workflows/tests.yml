@@ -28,6 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test:ts
+      - run: pnpm test:scripts
+      - run: pnpm docs:build
       # The list of words is a repository secret. Pull requests from forks do not get it.
       - run: node scripts/check-public-text.mjs
         env:

@@ -6,6 +6,8 @@ name: release-please
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions: {}
@@ -22,7 +24,26 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - name: Make a draft release of a merged release pull request
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
+          skip-github-pull-request: true
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      # A draft has no tag yet, so the next release would be worked out as if it did not exist, and
+      # list all of its changes again. Publishing the draft starts this workflow once more.
+      - name: Look for a draft that waits to be published
+        id: drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft)] | length')
+          echo "count=$count" | tee -a "$GITHUB_OUTPUT"
+      - name: Update the release pull request
+        if: ${{ steps.drafts.outputs.count == '0' }}
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          skip-github-release: true
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

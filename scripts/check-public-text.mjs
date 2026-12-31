@@ -20,19 +20,25 @@ const sources = git('ls-files')
 for (const commit of git('log', '--format=%H').split('\n').filter(Boolean)) {
   sources.push([
     `commit ${commit.slice(0, 7)}`,
-    git('show', '--format=%an%n%B', '--patch', commit, '--', ':!pnpm-lock.yaml'),
+    // The message on its own: with a path, git leaves out commits that do not touch it.
+    git('log', '-1', '--format=%an%n%B', commit) +
+      git('show', '--format=', '--patch', commit, '--', ':!pnpm-lock.yaml'),
   ]);
 }
 
 const problems = sources.flatMap(([name, text]) => {
   const lower = text.toLowerCase();
   const found = words.some((word) => lower.includes(word)) || advisory.test(text);
-  // Only where, never what: this output may be public too.
+  // Only where, never what.
   return found ? [name] : [];
 });
 
 if (problems.length > 0) {
-  console.error(`Text that must not be public was found in:\n${problems.join('\n')}`);
+  // The log of a workflow is public, and would show people where to look.
+  const where = process.env.CI
+    ? 'Run this script on your machine to see where.'
+    : problems.join('\n');
+  console.error(`Text that must not be public was found.\n${where}`);
   process.exit(1);
 }
 console.log(`Checked ${sources.length} files and commits.`);
