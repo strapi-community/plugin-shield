@@ -22,7 +22,7 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const users = (strapi: Runtime['strapi']) => strapi.db.query('admin::user');
 const current = ({ state }: Runtime) => state.meta.get('release') as Release | null | undefined;
 
-/** Older versions of Strapi let a reset link live forever, so this ends it. */
+/** The link works for an hour, however long Strapi itself would accept it. */
 const expire = async (runtime: Runtime) => {
   const { userId, tokenHash } = current(runtime) ?? {};
   if (!userId || !tokenHash) return;
