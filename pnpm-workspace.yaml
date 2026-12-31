@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'playgrounds/*'
+  - 'docs'
 
 # These compile or download a native binary at install time.
 onlyBuiltDependencies:

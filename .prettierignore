@@ -2,3 +2,5 @@ pnpm-lock.yaml
 CHANGELOG.md
 .release-please-manifest.json
 dist
+docs/.vitepress/cache
+docs/.vitepress/dist

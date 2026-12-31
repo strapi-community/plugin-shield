@@ -133,3 +133,6 @@ docs/.vitepress/cache/
 .tmp/
 dist/
 packages/*/README.md
+
+docs/.vitepress/cache/
+docs/.vitepress/dist/

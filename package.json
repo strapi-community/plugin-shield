@@ -12,7 +12,10 @@
     "test:ts": "pnpm --filter @strapi-community/plugin-shield run test:ts",
     "lint": "prettier --check .",
     "format": "prettier --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "docs:dev": "pnpm --filter docs run dev",
+    "docs:build": "pnpm --filter docs run build",
+    "test:scripts": "node --test scripts/release-version.test.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
