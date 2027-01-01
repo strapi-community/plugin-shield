@@ -2,5 +2,11 @@
   "extends": "./tsconfig",
   "include": ["./src"],
   "exclude": ["**/*.test.ts"],
-  "compilerOptions": { "rootDir": "../", "baseUrl": ".", "outDir": "./dist", "declaration": true, "emitDeclarationOnly": true }
+  "compilerOptions": {
+    "rootDir": "../",
+    "baseUrl": ".",
+    "outDir": "./dist",
+    "declaration": true,
+    "emitDeclarationOnly": true
+  }
 }

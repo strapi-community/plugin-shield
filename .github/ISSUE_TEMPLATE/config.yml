@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/strapi-community/plugin-shield/security/advisories/new
+    about: Ways around a rule, ways to lock out a real admin, or anything that leaks data. Private, only the maintainers see it.
+  - name: Documentation
+    url: https://github.com/strapi-community/plugin-shield#readme
+    about: Every rule and setting, lockdown, and how to restore an account.
+  - name: Strapi Discord
+    url: https://discord.strapi.io
+    about: Community help with Strapi itself.

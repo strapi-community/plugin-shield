@@ -1,0 +1,50 @@
+# The label `publish-experimental` on a pull request asks for an experimental build of it. This
+# starts the publish workflow on `main` and takes the label off again: one label, one build.
+#
+# It has to be `pull_request_target`: with `pull_request`, the branch could change this file and
+# the check below. The usual danger of it does not apply, as nothing is checked out here. It cannot
+# publish by itself, because npm does not accept runs of this kind.
+name: experimental
+
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  start:
+    # Not for forks: their code is built only after someone took it into a branch here.
+    if: >-
+      github.event.label.name == 'publish-experimental' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { number, head } = context.payload.pull_request;
+            // The commit, not the branch: that can move before it is built.
+            await github.rest.actions.createWorkflowDispatch({
+              ...context.repo,
+              workflow_id: 'publish.yml',
+              ref: context.payload.repository.default_branch,
+              inputs: { channel: 'experimental', ref: head.sha, pull_request: String(number) },
+            });
+      - if: always()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            await github.rest.issues
+              .removeLabel({
+                ...context.repo,
+                issue_number: context.payload.pull_request.number,
+                name: 'publish-experimental',
+              })
+              .catch((error) => {
+                if (error.status !== 404) throw error;
+              });

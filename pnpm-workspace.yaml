@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
   - 'playgrounds/*'
+  - 'docs'
 
 # These compile or download a native binary at install time.
 onlyBuiltDependencies:
@@ -9,3 +10,8 @@ onlyBuiltDependencies:
   - core-js-pure
   - esbuild
   - sharp
+
+# VitePress asks for a version of Vite that no longer gets security fixes.
+overrides:
+  'vitepress>vite': ^6.4.6
+  '@vitejs/plugin-vue>vite': ^6.4.6
