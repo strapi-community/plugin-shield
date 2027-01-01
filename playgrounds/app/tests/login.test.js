@@ -33,7 +33,12 @@ const attempt = (extra, { client = agent(), url = '/admin/login' } = {}) =>
 const guess = async (times, options) => {
   for (let i = 0; i < times; i += 1) await attempt({ password: `Wrong${i}pass` }, options);
 };
-const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Strapi answers before its mail is sent: wait for the mails, then for any that should not come. */
+const settle = async (expected) => {
+  for (let i = 0; i < 100 && mails.length < expected; i += 1) await wait(50);
+  await wait(200);
+};
 const events = (rule) => shieldEvents().filter((event) => event.rule === rule);
 
 describe('protecting', () => {
@@ -178,21 +183,21 @@ describe('protecting', () => {
     const answers = [];
     for (let i = 0; i < 7; i += 1) answers.push(await ask());
     expect(new Set(answers.map(({ status, text }) => `${status} ${text}`)).size).toBe(1);
-    await settle();
+    await settle(5);
     expect(mails).toHaveLength(5);
     expect(events('resetAbuse')[0]).toMatchObject({
       outcome: 'blocked',
       account: { kind: 'admin', email: ADMIN.email },
     });
     await ask(known);
-    await settle();
+    await settle(6);
     expect(mails).toHaveLength(6);
 
     // The owner may be on a new device: they still get one mail every 10 minutes.
     advance(11 * MINUTE);
     await ask();
     await ask();
-    await settle();
+    await settle(7);
     expect(mails).toHaveLength(7);
   });
 
@@ -210,15 +215,15 @@ describe('protecting', () => {
         query: 'mutation { forgotPassword(email: "sam@example.com") { ok } }',
       });
     for (let i = 0; i < 5; i += 1) await gql();
-    await settle();
+    await settle(5);
     const sent = mails.length;
-    expect(sent).toBeGreaterThan(0);
+    expect(sent).toBe(5);
     expect((await gql()).status).toBe(429);
     expect(
       (await from(agent().post('/api/auth/forgot-password')).send({ email: 'sam@example.com' }))
         .body
     ).toEqual({ ok: true });
-    await settle();
+    await settle(sent);
     expect(mails).toHaveLength(sent);
   });
 
@@ -226,11 +231,11 @@ describe('protecting', () => {
     const ask = (extra = {}) =>
       from(agent().post('/admin/forgot-password')).send({ email: ADMIN.email, ...extra });
     for (let i = 0; i < 6; i += 1) await ask();
-    await settle();
+    await settle(5);
     advance(11 * MINUTE);
     expect((await ask({ nonsense: true })).status).toBe(400);
     await ask();
-    await settle();
+    await settle(6);
     expect(mails).toHaveLength(6);
   });
 
@@ -253,7 +258,7 @@ describe('protecting', () => {
       `${ask('a', '@skip(if: true)')} b: login(input: { identifier: "x", password: "y" }) { jwt }`
     );
     expect((await gql(ask('a'))).body.data.a).toEqual({ ok: true });
-    await settle();
+    await settle(1);
     expect(mails).toHaveLength(1);
   });
 
@@ -271,7 +276,7 @@ describe('protecting', () => {
     const statuses = [];
     for (let i = 0; i < 9; i += 1)
       statuses.push((await from(agent().post('/graphql')).send({ query })).status);
-    await settle();
+    await settle(5);
     expect(mails).toHaveLength(5);
     expect(statuses.slice(5)).toEqual([429, 429, 429, 429]);
   });
@@ -322,7 +327,7 @@ describe('not protecting', () => {
     expect((await attempt()).status).toBe(200);
     for (let i = 0; i < 7; i += 1)
       await from(agent().post('/admin/forgot-password')).send({ email: ADMIN.email });
-    await settle();
+    await settle(7);
     expect(mails).toHaveLength(7);
   });
 });
