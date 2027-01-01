@@ -2,7 +2,7 @@
 
 ![Shield: attack detection for Strapi 5](assets/banner.png)
 
-**Someone is guessing your admin password. Shield noticed.**
+Plugin to detect, block and alert on attacks against your Strapi server.
 
 [![npm](https://img.shields.io/npm/v/@strapi-community/plugin-shield?color=4945ff&label=npm)](https://www.npmjs.com/package/@strapi-community/plugin-shield)
 [![downloads](https://img.shields.io/npm/dm/@strapi-community/plugin-shield?color=4945ff)](https://www.npmjs.com/package/@strapi-community/plugin-shield)
@@ -17,7 +17,7 @@
 
 ---
 
-Shield watches the requests to your Strapi 5 project. It blocks clear attacks, warns you about suspicious activity, and cuts off an admin account that has been taken over. It works on Community and Enterprise, and there is no service to sign up for.
+Shield is a server middleware that checks the requests coming into Strapi 5. Requests that are clearly an attack get blocked, suspicious ones are logged and sent to you as an alert, and an admin account that looks taken over is logged out and blocked. It works with both Community and Enterprise and doesn't need any external service.
 
 ![02:14: someone tries hundreds of passwords, each from another address. Blocked. 02:20: you log in to the same account in the browser you always use. Let in. 04:51: they come back with the right password. Urgent alert. 04:52: they create an API token to keep a way in. Cut off: refused, and logged out everywhere.](assets/takeover.png)
 
