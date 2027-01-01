@@ -6,7 +6,7 @@ const site = 'https://strapi-community.github.io/plugin-shield/';
 export default withMermaid({
   title: 'Shield',
   titleTemplate: ':title · Shield for Strapi',
-  description: 'Attack detection for Strapi 5: blocks, warns, and cuts off accounts taken over.',
+  description: 'Plugin to detect, block and alert on attacks against your Strapi server',
   base: '/plugin-shield/',
   cleanUrls: true,
   lastUpdated: true,

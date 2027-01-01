@@ -1,12 +1,12 @@
 {
   "name": "@strapi-community/plugin-shield",
   "version": "0.0.0",
-  "description": "Detects, blocks and contains attacks on Strapi 5",
+  "description": "Plugin to detect, block and alert on attacks against your Strapi server",
   "license": "MIT",
   "strapi": {
     "displayName": "Shield",
     "name": "shield",
-    "description": "Detects, blocks and contains attacks on Strapi 5",
+    "description": "Plugin to detect, block and alert on attacks against your Strapi server",
     "kind": "plugin"
   },
   "keywords": [

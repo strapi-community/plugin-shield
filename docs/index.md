@@ -4,7 +4,7 @@ title: Attack detection for Strapi 5
 hero:
   name: Shield
   text: Attack detection for Strapi 5
-  tagline: Someone is guessing your admin password. Shield noticed.
+  tagline: Plugin to detect, block and alert on attacks against your Strapi server.
   image: { src: /logo.svg, alt: A shield with a visor }
   actions:
     - { theme: brand, text: Get started, link: /guide/getting-started }
